@@ -1,23 +1,26 @@
 # docker-compose.yaml
 services:
+  # Demo app exposing Prometheus metrics with native histograms
   payment-app:
     image: prom/prometheus:latest
     command:
       - "--web.listen-address=:8080"
       - "--config.file=/dev/null"
       - "--web.enable-lifecycle"
+      - "--enable-feature=native-histograms"
     ports:
       - "8080:8080"
 
+  # OpenTelemetry Collector - scrapes metrics and exports via OTLP
   otel-collector:
     image: otel/opentelemetry-collector-contrib:latest
     command: ["--config=/etc/otelcol/config.yaml"]
     volumes:
       - ./otel-config.yaml:/etc/otelcol/config.yaml
     environment:
-      - HONEYCOMB_API_KEY=HONEYCOMB_API_KEY
+      - HONEYCOMB_API_KEY=${HONEYCOMB_API_KEY}
     ports:
-      - "4317:4317"
-      - "4318:4318"
+      - "4317:4317" # OTLP gRPC
+      - "4318:4318" # OTLP HTTP
     depends_on:
       - payment-app

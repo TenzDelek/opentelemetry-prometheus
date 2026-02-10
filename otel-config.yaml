@@ -4,6 +4,12 @@ receivers:
       scrape_configs:
         - job_name: 'payment-service-native'
           scrape_interval: 15s
+          metrics_path: '/metrics'
+          scrape_protocols:
+            - PrometheusProto        # Native histograms (protobuf)
+            - OpenMetricsText1.0.0   
+            - OpenMetricsText0.0.1
+            - PrometheusText0.0.4   
           static_configs:
             - targets: ['payment-app:8080']
 
@@ -28,9 +34,15 @@ processors:
         metric_names:
           - "go_memstats_alloc_bytes"
 
+  transform:
+    metric_statements:
+      - context: datapoint
+        statements:
+          - set(attributes["collector"], "otel")
+
 exporters:
   otlp:
-    endpoint: "api.honeycomb.io:443" # Example backend
+    endpoint: "api.honeycomb.io:443"
     headers:
       "x-honeycomb-team": "${env:HONEYCOMB_API_KEY}"
 
@@ -38,5 +50,5 @@ service:
   pipelines:
     metrics:
       receivers: [prometheus]
-      processors: [resource, filter, batch]
+      processors: [resource, filter, transform, batch]
       exporters: [otlp]
